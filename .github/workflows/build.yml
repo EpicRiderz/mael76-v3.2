@@ -10,10 +10,34 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+
       - name: Configure
-        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+        shell: cmd
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release > configure.log 2>&1
+
       - name: Build
-        run: cmake --build build --config Release --target MAEL76_VST3 --parallel
+        shell: cmd
+        run: cmake --build build --config Release --target MAEL76_VST3 --parallel > build.log 2>&1
+
+      - name: Show errors
+        if: failure()
+        shell: pwsh
+        run: |
+          foreach ($f in 'configure.log','build.log') {
+            if (Test-Path $f) {
+              Write-Host "==== $f (last 60 lines) ===="
+              Get-Content $f -Tail 60
+              Select-String -Path $f -Pattern 'error|CMake Error' | Select-Object -First 12 | ForEach-Object { Write-Host "::error::$($_.Line.Trim())" }
+            }
+          }
+
+      - name: Upload logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-logs
+          path: "*.log"
+
       - name: Upload plugin
         uses: actions/upload-artifact@v4
         with:
