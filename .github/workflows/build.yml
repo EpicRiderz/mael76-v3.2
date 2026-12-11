@@ -1,0 +1,21 @@
+name: Build MAEL76 VST3 (Windows)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build --config Release --target MAEL76_VST3 --parallel
+      - name: Upload plugin
+        uses: actions/upload-artifact@v4
+        with:
+          name: MAEL76-vst3-windows
+          path: build/MAEL76_artefacts/Release/VST3/
